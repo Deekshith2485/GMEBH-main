@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Placements - Hostel MS{% endblock %}
+
+{% block content %}
+<div class="p-3 sm:p-4 md:p-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold">Placements</h1>
+      <p class="text-sm text-gray-500">Discover recent offers and search by name, company, role, location, or year.</p>
+    </div>
+    <form method="get" action="{{ url_for('student_placements') }}" class="w-full sm:w-auto flex items-center gap-2 flex-wrap">
+      <div class="relative">
+        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+        <input type="text" name="q" value="{{ q or '' }}" placeholder="Search placements..." class="border rounded pl-9 pr-3 py-2 text-sm w-full sm:w-72 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+      </div>
+      <button type="submit" class="px-3 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"><i class="fas fa-magnifying-glass mr-1"></i>Search</button>
+      {% if q %}
+      <a href="{{ url_for('student_placements') }}" class="text-sm text-gray-500 hover:text-gray-700">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="bg-white p-4 sm:p-5 md:p-6 rounded-lg shadow">
+    {% if placements %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for p in placements %}
+        <div class="relative rounded-xl border bg-gradient-to-br from-white to-slate-50 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+          <!-- Year badge -->
+          <div class="absolute right-3 top-3">
+            <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700"><i class="fas fa-calendar mr-1"></i>{{ p.year }}</span>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <!-- Company avatar (initials) -->
+            {% set comp = (p.company or '') %}
+            {% set initials = (comp.split()[0][0] ~ (comp.split()[1][0] if comp.split()|length>1 else '')).upper() if comp else 'C' %}
+            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white font-semibold shadow-sm">{{ initials }}</div>
+            <div class="min-w-0 w-full">
+              <div class="text-base font-semibold text-gray-900">{{ p.student_name }}</div>
+              <div class="mt-2 space-y-1 text-sm">
+                <div class="text-gray-700"><span class="text-gray-500">Company:</span> {{ p.company }}</div>
+                <div class="text-gray-700"><span class="text-gray-500">Role:</span> {{ p.role }}</div>
+                <div class="text-gray-700"><span class="text-gray-500">Package (LPA):</span> {{ p.package_lpa }}</div>
+                {% if p.linkedin_url %}
+                <div class="text-gray-700">
+                  <span class="text-gray-500">LinkedIn:</span>
+                  <a href="{{ p.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">View Profile</a>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <!-- Pagination -->
+      {% if total_pages and total_pages > 1 %}
+      <div class="mt-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="text-sm text-gray-500">Showing page {{ page }} of {{ total_pages }} · {{ total_count }} results</div>
+
+        <div class="max-w-full overflow-x-auto">
+          <nav class="inline-flex rounded-md shadow bg-white">
+            {% set prev_page = page - 1 %}
+            {% set next_page = page + 1 %}
+
+            <a class="px-3 py-2 border border-gray-300 {{ 'text-gray-400 cursor-not-allowed pointer-events-none bg-gray-50' if page <= 1 else 'text-gray-700 hover:bg-gray-50' }}" href="{{ url_for('student_placements', q=q, page=prev_page) }}" aria-label="Previous">
+              <i class="fas fa-chevron-left"></i>
+            </a>
+
+            {# windowed pages with ellipses: first, last, and page±2 #}
+            {% set window_start = 1 if page - 2 < 1 else page - 2 %}
+            {% set window_end = total_pages if page + 2 > total_pages else page + 2 %}
+            {% set shown = [] %}
+
+            {# always show first page #}
+            {% if 1 not in shown %}
+              {% set _ = shown.append(1) %}
+              <a href="{{ url_for('student_placements', q=q, page=1) }}" class="px-3 py-2 border border-gray-300 {{ 'bg-blue-600 text-white font-medium' if page == 1 else 'bg-white text-gray-700 hover:bg-gray-50' }}">1</a>
+            {% endif %}
+
+            {# leading ellipsis #}
+            {% if window_start > 2 %}
+              <span class="px-3 py-2 border border-gray-300 bg-white text-gray-700">…</span>
+            {% endif %}
+
+            {# middle window #}
+            {% for i in range(window_start, window_end + 1) %}
+              {% if i != 1 and i != total_pages %}
+                <a href="{{ url_for('student_placements', q=q, page=i) }}" class="px-3 py-2 border border-gray-300 {{ 'bg-blue-600 text-white font-medium' if i == page else 'bg-white text-gray-700 hover:bg-gray-50' }}">{{ i }}</a>
+              {% endif %}
+            {% endfor %}
+
+            {# trailing ellipsis #}
+            {% if window_end < total_pages - 1 %}
+              <span class="px-3 py-2 border border-gray-300 bg-white text-gray-700">…</span>
+            {% endif %}
+
+            {# last page #}
+            {% if total_pages > 1 %}
+              <a href="{{ url_for('student_placements', q=q, page=total_pages) }}" class="px-3 py-2 border border-gray-300 {{ 'bg-blue-600 text-white font-medium' if page == total_pages else 'bg-white text-gray-700 hover:bg-gray-50' }}">{{ total_pages }}</a>
+            {% endif %}
+
+            <a class="px-3 py-2 border border-gray-300 {{ 'text-gray-400 cursor-not-allowed pointer-events-none bg-gray-50' if page >= total_pages else 'text-gray-700 hover:bg-gray-50' }}" href="{{ url_for('student_placements', q=q, page=next_page) }}" aria-label="Next">
+              <i class="fas fa-chevron-right"></i>
+            </a>
+          </nav>
+        </div>
+
+        {# Mobile jump select for large totals #}
+        {% if total_pages > 20 %}
+        <form method="get" action="{{ url_for('student_placements') }}" class="md:hidden">
+          <input type="hidden" name="q" value="{{ q }}">
+          <label class="sr-only" for="pageJump">Jump to page</label>
+          <select id="pageJump" name="page" class="border rounded px-2 py-2" onchange="this.form.submit()">
+            {% for i in range(1, total_pages + 1) %}
+              <option value="{{ i }}" {% if i == page %}selected{% endif %}>Page {{ i }}</option>
+            {% endfor %}
+          </select>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    {% else %}
+      <div class="text-center py-10">
+        <i class="fas fa-briefcase text-4xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500">No placement records available.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
